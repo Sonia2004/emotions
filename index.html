@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion</title>
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #ffe4ec, #fbcfe8);
+            font-family: 'Roboto', sans-serif;
+        }
+
+        .card {
+            background-color: #fff0f6;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(236, 72, 153, 0.25);
+        }
+
+        .btn-pink {
+            background-color: #ec4899;
+            color: white;
+            padding: 14px;
+            border-radius: 10px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn-pink:hover {
+            background-color: #db2777;
+            transform: scale(1.05);
+        }
+
+        .input-file {
+            background-color: #fce7f3;
+            border: 2px solid #f9a8d4;
+            border-radius: 10px;
+            padding: 12px;
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .input-file:hover {
+            border-color: #ec4899;
+        }
+
+        .progress-container {
+            background-color: #fbcfe8;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 18px;
+        }
+
+        .progress {
+            background-color: #ec4899;
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .spinner {
+            border: 4px solid transparent;
+            border-top: 4px solid #ec4899;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center px-4">
+
+    <div class="w-full max-w-2xl card p-8">
+
+        <!-- TÍTULO -->
+        <h1 class="text-4xl font-extrabold text-center text-pink-600 mb-6">
+            Emociones
+        
+        </h1>
+        <p class="text-center text-pink-500 mb-8">
+           
+        </p>
+
+        <!-- FORMULARIO -->
+        <form id="uploadForm" class="space-y-6">
+
+            <!-- SOLO SELECCIÓN DE ARCHIVO -->
+            <div>
+                <label class="block text-pink-700 font-semibold mb-2">
+                    Selecciona una imagen
+                </label>
+                <input 
+                    type="file" 
+                    name="file" 
+                    accept=".jpg,.jpeg,.png"
+                    class="input-file"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="btn-pink w-full">
+                Analizar Emoción 💕
+            </button>
+        </form>
+
+        <!-- PROGRESO -->
+        <div id="progressSection" class="hidden mt-6">
+            <div class="progress-container">
+                <div id="progress" class="progress"></div>
+            </div>
+        </div>
+
+        <!-- CARGA -->
+        <div id="loading" class="hidden mt-6 flex justify-center">
+            <div class="spinner"></div>
+        </div>
+
+        <!-- ERROR -->
+        <div id="error" class="hidden mt-6 bg-pink-200 text-pink-800 p-4 rounded-lg"></div>
+
+        <!-- RESULTADOS -->
+        <div id="results" class="hidden mt-8 text-center">
+            <h2 class="text-2xl font-bold text-pink-600 mb-4">
+                Resultado del Análisis
+            </h2>
+            <img id="resultImage" class="mx-auto rounded-xl shadow-lg max-w-full">
+        </div>
+
+    </div>
+
+    <!-- SCRIPT -->
+    <script>
+        $(document).ready(function () {
+            $('#uploadForm').on('submit', function (e) {
+                e.preventDefault();
+
+                let formData = new FormData(this);
+
+                $('#loading').removeClass('hidden');
+                $('#results').addClass('hidden');
+                $('#error').addClass('hidden');
+                $('#progressSection').removeClass('hidden');
+                $('#progress').css('width', '0%');
+
+                $.ajax({
+                    url: '/analyze',
+                    type: 'POST',
+                    data: formData,
+                    contentType: false,
+                    processData: false,
+                    xhr: function () {
+                        let xhr = new window.XMLHttpRequest();
+                        xhr.upload.addEventListener("progress", function (evt) {
+                            if (evt.lengthComputable) {
+                                let percent = (evt.loaded / evt.total) * 100;
+                                $('#progress').css('width', percent + '%');
+                            }
+                        }, false);
+                        return xhr;
+                    },
+                    success: function (response) {
+                        $('#loading').addClass('hidden');
+                        $('#results').removeClass('hidden');
+                        $('#resultImage').attr('src', 'data:image/png;base64,' + response.image);
+                        $('#progress').css('width', '100%');
+                    },
+                    error: function (xhr) {
+                        $('#loading').addClass('hidden');
+                        $('#error')
+                            .removeClass('hidden')
+                            .text(xhr.responseJSON?.error || 'Error al procesar la imagen');
+                    }
+                });
+            });
+        });
+    </script>
+
+</body>
+</html>
